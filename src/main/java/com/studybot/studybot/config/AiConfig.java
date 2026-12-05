@@ -9,6 +9,6 @@ public class AiConfig {
 
     @Bean
     public ChatClient chatClient(ChatClient.Builder chatClientBuilder) {
-        return chatClientBuilder.build();
+        return chatClientBuilder.defaultSystem("You are a java expert").build();
     }
 }
