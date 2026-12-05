@@ -1,8 +1,6 @@
 package com.studybot.studybot.controller;
 
-import com.studybot.studybot.dto.AiRequest;
-import com.studybot.studybot.dto.AiResponse;
-import com.studybot.studybot.dto.StudyPlan;
+import com.studybot.studybot.dto.*;
 import com.studybot.studybot.service.TutorService;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +28,12 @@ public class TutorController {
     public ResponseEntity<StudyPlan> studyPlan(@RequestBody @Validated StudyPlanRequest studyPlanRequest)
     {
         return ResponseEntity.ok(tutorService.prepareStudyPlan(studyPlanRequest));
+    }
+
+    @PostMapping("/quiz")
+    public ResponseEntity<QuizResponse> generateQuiz(@RequestBody @Validated QuizRequest quizRequest)
+    {
+        return ResponseEntity.ok(tutorService.generateQuiz(quizRequest));
     }
 
 }

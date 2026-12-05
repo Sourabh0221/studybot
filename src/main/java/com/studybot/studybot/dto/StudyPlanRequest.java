@@ -1,4 +1,4 @@
-package com.studybot.studybot.controller;
+package com.studybot.studybot.dto;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;

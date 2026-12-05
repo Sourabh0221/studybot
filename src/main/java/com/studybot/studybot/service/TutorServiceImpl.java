@@ -1,24 +1,15 @@
 package com.studybot.studybot.service;
 
-import com.studybot.studybot.controller.StudyPlanRequest;
-import com.studybot.studybot.dto.AiRequest;
-import com.studybot.studybot.dto.AiResponse;
-import com.studybot.studybot.dto.StudyPlan;
-import lombok.AllArgsConstructor;
+import com.studybot.studybot.dto.*;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.prompt.ChatOptions;
-import org.springframework.ai.chat.prompt.Prompt;
-import org.springframework.ai.chat.prompt.PromptTemplate;
-import org.springframework.ai.chat.prompt.SystemPromptTemplate;
 import org.springframework.ai.template.st.StTemplateRenderer;
 import org.springframework.core.io.Resource;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.Map;
 
 @Service
@@ -35,6 +26,9 @@ public class TutorServiceImpl implements TutorService{
 
     @Value("classpath:/prompts/study-plan.st")
     private Resource studyPlanResource;
+
+    @Value("classpath:/prompts/quiz-plan.st")
+    private Resource quizPlanResource;
 
 
     @Override
@@ -121,5 +115,25 @@ public class TutorServiceImpl implements TutorService{
                 .call()
                 .entity(StudyPlan.class,v->v.useProviderStructuredOutput().validateSchema());
 
+    }
+
+    @Override
+    public @Nullable QuizResponse generateQuiz(QuizRequest quizRequest) {
+
+        return chatClient.prompt()
+                .templateRenderer(StTemplateRenderer.builder()
+                        .startDelimiterToken('<')
+                        .endDelimiterToken('>')
+                        .build())
+                .user(
+                        promptUserSpec -> promptUserSpec
+                                .text(quizPlanResource)
+                                .param("topic",quizRequest.topic())
+                                .param("quizComplexity",quizRequest.quizComplexity())
+                                .param("numberOfQuestions",quizRequest.numberOfQuestions())
+                                .param("marksPerQuestion",quizRequest.marksPerQuestion())
+                )
+                .call()
+                .entity(QuizResponse.class);
     }
 }
