@@ -2,6 +2,7 @@ package com.studybot.studybot.controller;
 
 import com.studybot.studybot.dto.AiRequest;
 import com.studybot.studybot.dto.AiResponse;
+import com.studybot.studybot.dto.StudyPlan;
 import com.studybot.studybot.service.TutorService;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +24,12 @@ public class TutorController {
     public ResponseEntity<AiResponse> communicate(@RequestBody @Validated AiRequest request)
     {
         return ResponseEntity.ok(tutorService.askFromAi(request));
+    }
+
+    @PostMapping("/studyPlan")
+    public ResponseEntity<StudyPlan> studyPlan(@RequestBody @Validated StudyPlanRequest studyPlanRequest)
+    {
+        return ResponseEntity.ok(tutorService.prepareStudyPlan(studyPlanRequest));
     }
 
 }

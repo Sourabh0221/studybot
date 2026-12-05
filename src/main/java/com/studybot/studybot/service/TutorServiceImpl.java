@@ -1,8 +1,12 @@
 package com.studybot.studybot.service;
 
+import com.studybot.studybot.controller.StudyPlanRequest;
 import com.studybot.studybot.dto.AiRequest;
 import com.studybot.studybot.dto.AiResponse;
+import com.studybot.studybot.dto.StudyPlan;
 import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.prompt.ChatOptions;
@@ -10,16 +14,28 @@ import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.ai.chat.prompt.SystemPromptTemplate;
 import org.springframework.ai.template.st.StTemplateRenderer;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class TutorServiceImpl implements TutorService{
 
     private final ChatClient chatClient;
+
+    @Value("classpath:/prompts/system-prompt.st")
+    private Resource systemResource;
+
+    @Value("classpath:/prompts/java-teacher.st")
+    private Resource userResource;
+
+    @Value("classpath:/prompts/study-plan.st")
+    private Resource studyPlanResource;
+
 
     @Override
     public AiResponse askFromAi(AiRequest request) {
@@ -37,44 +53,44 @@ public class TutorServiceImpl implements TutorService{
 //                """.formatted(question,studentLevel,language);
 
 
-        String userMessage = question;
+//        String userMessage = question;
+//
+//        String systemText = "you are a tutor for <tutor>";
 
-        String systemText = "you are a tutor for <tutor>";
+//        SystemPromptTemplate systemPromptTemplate = SystemPromptTemplate.builder()
+//                .renderer(StTemplateRenderer.builder().startDelimiterToken('<').endDelimiterToken('>').build())
+//                .resource(systemResource)
+//                .variables(Map.of("tutor","Java"))
+//                .build();
 
-        SystemPromptTemplate systemPromptTemplate = SystemPromptTemplate.builder()
-                .renderer(StTemplateRenderer.builder().startDelimiterToken('<').endDelimiterToken('>').build())
-                .template(systemText)
-                .variables(Map.of("tutor","Java"))
-                .build();
+//        PromptTemplate template = PromptTemplate.builder()
+//                .renderer(StTemplateRenderer.builder()
+//                        .startDelimiterToken('<')
+//                        .endDelimiterToken('>')
+//                        .build())
+//                .resource(userResource)
+//                .variables(
+//                        Map.of("question",question,
+//                                "studentLevel",studentLevel,
+//                                "language",language)
+//                )
+//                .build();
+//
+//        Message systemMessage = systemPromptTemplate.createMessage();
+//
+//        String prompt = template.render();
+//
+//        Prompt prompt1 = Prompt.builder().messages(List.of(systemMessage)).build();
 
-        PromptTemplate template = PromptTemplate.builder()
-                .renderer(StTemplateRenderer.builder()
-                        .startDelimiterToken('<')
-                        .endDelimiterToken('>')
-                        .build())
-                .template(
-                        """
-                    Explain : <question>,
-                    Student Level : <studentLevel>,
-                    respond in : <language>,
-                    Explain using example and code .
-                
-                """
-                ).variables(
-                        Map.of("question",question,
-                                "studentLevel",studentLevel,
-                                "language",language)
+        String response = chatClient.prompt()
+                .templateRenderer(StTemplateRenderer.builder().startDelimiterToken('<').endDelimiterToken('>').build())
+                .user(
+                        promptUserSpec -> promptUserSpec.text(userResource).params(Map.of(
+                                "question" , question,
+                                "studentLevel", studentLevel,
+                                "language", language
+                        ))
                 )
-                .build();
-
-        Message systemMessage = systemPromptTemplate.createMessage();
-
-        String prompt = template.render();
-
-        Prompt prompt1 = Prompt.builder().messages(List.of(systemMessage)).build();
-
-        String response = chatClient.prompt(prompt1)
-                .user(prompt)
                 .options(ChatOptions.builder()
                         .maxTokens(1000)
                         .model("qwen2.5:0.5b")
@@ -84,6 +100,26 @@ public class TutorServiceImpl implements TutorService{
                 .content();
 
         return new AiResponse(response);
+
+    }
+
+    @Override
+    public StudyPlan prepareStudyPlan(StudyPlanRequest studyPlanRequest) {
+
+        return chatClient.prompt()
+                .templateRenderer(StTemplateRenderer.builder()
+                        .startDelimiterToken('<')
+                        .endDelimiterToken('>')
+                        .build())
+                .user(
+                        promptUserSpec -> promptUserSpec
+                                .text(studyPlanResource)
+                                .param("topic",studyPlanRequest.topic())
+                                .param("level",studyPlanRequest.level())
+                                .param("days",studyPlanRequest.days())
+                )
+                .call()
+                .entity(StudyPlan.class,v->v.useProviderStructuredOutput().validateSchema());
 
     }
 }
