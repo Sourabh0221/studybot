@@ -9,6 +9,7 @@ import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.template.st.StTemplateRenderer;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
 
@@ -17,6 +18,7 @@ import java.util.Map;
 public class TutorServiceImpl implements TutorService{
 
     private final ChatClient chatClient;
+    private final ResumeParser resumeParser;
 
     @Value("classpath:/prompts/system-prompt.st")
     private Resource systemResource;
@@ -29,6 +31,12 @@ public class TutorServiceImpl implements TutorService{
 
     @Value("classpath:/prompts/quiz-plan.st")
     private Resource quizPlanResource;
+
+    @Value("classpath:/prompts/user-resume.st")
+    private Resource resumeUserResource;
+
+    @Value("classpath:/prompts/resume-reviewer.st")
+    private Resource resumeReviewerResource;
 
 
     @Override
@@ -135,5 +143,23 @@ public class TutorServiceImpl implements TutorService{
                 )
                 .call()
                 .entity(QuizResponse.class);
+    }
+
+    @Override
+    public @Nullable ResumeReviewResponse reviewResume(MultipartFile resume, ResumeReviewRequest request) {
+
+        String resumeText = resumeParser.extractText(resume);
+
+        return chatClient.prompt()
+                .templateRenderer(StTemplateRenderer.builder().startDelimiterToken('<').endDelimiterToken('>').build())
+                .system(resumeReviewerResource)
+                .options(ChatOptions.builder().maxTokens(10000))
+                .user(promptUserSpec -> promptUserSpec
+                        .text(resumeUserResource)
+                        .param("jobDescription", request.jobDescription())
+                        .param("resumeText", resumeText))
+                .call()
+                .entity(ResumeReviewResponse.class);
+
     }
 }
